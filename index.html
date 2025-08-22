@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Personal Finance Tracker</title>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <h1>Personal Finance Tracker</h1>
+
+  <h3>Add Category</h3>
+  <input type="text" id="newCategory" placeholder="New category name" />
+  <button id="addCategoryBtn">Add Category</button>
+
+  <h3>Add Expense</h3>
+  <form id="expenseForm">
+    <label for="expenseName">Expense Name:</label>
+    <input type="text" id="expenseName" required />
+
+    <label for="expenseAmount">Amount:</label>
+    <input type="number" id="expenseAmount" step="0.01" min="0" required />
+
+    <label for="expenseDate">Date:</label>
+    <input type="date" id="expenseDate" required />
+
+    <label for="expenseCategory">Category:</label>
+    <select id="expenseCategory" required>
+      <option value="">-- Select Category --</option>
+    </select>
+
+    <button type="submit">Add Expense</button>
+  </form>
+
+  <h3>Expenses List</h3>
+  <table id="expensesTable">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Amount</th>
+        <th>Date</th>
+        <th>Category</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Expenses will appear here -->
+    </tbody>
+  </table>
+
+  <script>
+    $(function() {
+      // Simulate categories and expenses stored in memory
+      let categories = [];
+      let expenses = [];
+
+      // Helper to refresh category dropdown
+      function refreshCategories() {
+        const select = $('#expenseCategory');
+        select.empty();
+        select.append('<option value="">-- Select Category --</option>');
+        categories.forEach(cat => {
+          select.append(`<option value="${cat.id}">${cat.name}</option>`);
+        });
+      }
+
+      // Helper to refresh expenses table
+      function refreshExpenses() {
+        const tbody = $('#expensesTable tbody');
+        tbody.empty();
+        expenses.forEach(exp => {
+          const catName = categories.find(c => c.id === exp.categoryId)?.name || 'Uncategorized';
+          tbody.append(`
+            <tr>
+              <td>${exp.name}</td>
+              <td>₹${exp.amount.toFixed(2)}</td>
+              <td>${exp.date}</td>
+              <td>${catName}</td>
+              <td><button class="deleteBtn" data-id="${exp.id}">Delete</button></td>
+            </tr>
+          `);
+        });
+      }
+
+      // Add category button click
+      $('#addCategoryBtn').on('click', function() {
+        const catName = $('#newCategory').val().trim();
+        if (!catName) {
+          alert('Please enter a category name.');
+          return;
+        }
+        // Prevent duplicates
+        if (categories.some(c => c.name.toLowerCase() === catName.toLowerCase())) {
+          alert('Category already exists.');
+          return;
+        }
+        const newCategory = { id: Date.now(), name: catName };
+        categories.push(newCategory);
+        $('#newCategory').val('');
+        refreshCategories();
+        alert(`Category "${catName}" added.`);
+      });
+
+      // Add expense form submit
+      $('#expenseForm').on('submit', function(e) {
+        e.preventDefault();
+        const name = $('#expenseName').val().trim();
+        const amount = parseFloat($('#expenseAmount').val());
+        const date = $('#expenseDate').val();
+        const categoryId = parseInt($('#expenseCategory').val());
+
+        if (!name || isNaN(amount) || !date || !categoryId) {
+          alert('Please fill in all fields correctly.');
+          return;
+        }
+
+        const newExpense = {
+          id: Date.now(),
+          name,
+          amount,
+          date,
+          categoryId
+        };
+
+        expenses.push(newExpense);
+        refreshExpenses();
+        this.reset();
+      });
+
+      // Delete expense
+      $('#expensesTable').on('click', '.deleteBtn', function() {
+        const id = parseInt($(this).data('id'));
+        expenses = expenses.filter(exp => exp.id !== id);
+        refreshExpenses();
+      });
+
+      // Initialize with some default categories (optional)
+      categories = [
+        { id: 1, name: 'Food' },
+        { id: 2, name: 'Transport' },
+        { id: 3, name: 'Entertainment' }
+      ];
+      refreshCategories();
+      refreshExpenses();
+    });
+  </script>
+
+</body>
+</html>
